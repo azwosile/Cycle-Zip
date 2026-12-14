@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cycle-Zip — 多环闭环压缩包生成实验室</title>
+  <meta name="description" content="纯浏览器本地运行的多环循环压缩包生成器，支持 ZIP (DEFLATE/DEFLATE64/Zstd) 与 TAR (GZIP/Zstd)，附带协议上限与不支持格式说明。" />
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1 class="brand">Cycle-Zip</h1>
+        <p class="subtitle">多环闭环压缩包生成与验证实验室（纯本地运行，文件不上传服务器）</p>
+      </div>
+      <div class="header-actions">
+        <a class="btn btn-ghost" href="https://github.com/azwosile/Cycle-Zip" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        <button id="themeToggle" class="btn btn-ghost" type="button" aria-label="切换明暗主题">切换主题</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="card intro-card">
+      <p>
+        本工具可在浏览器内直接生成 <strong>N 环闭环压缩包</strong>（例如解压 <code>A</code> 得到 <code>B</code>，再解压 <code>B</code> 得到与原始 <code>A</code> 字节完全一致、SHA-256 相同的压缩包），并可在每一环附带你的自定义文件。
+      </p>
+      <p class="muted">
+        生成过程不依赖任何第三方库或后端接口。所有压缩包均采用标准归档结构与精确 CRC-32 求解，建议使用 7-Zip、WinRAR、系统自带解压工具或命令行 <code>unzip</code> / <code>tar</code> / <code>zstd</code> 进行独立验证。
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>1. 选择压缩格式</h2>
+        <span class="badge" id="selectedFormatBadge">当前：标准 ZIP (DEFLATE)</span>
+      </div>
+      <div id="formatGrid" class="format-grid" role="radiogroup" aria-label="压缩格式选择"></div>
+
+      <div id="zstdUnlockRow" class="unlock-row hidden">
+        <label class="checkbox-label">
+          <input type="checkbox" id="unlock128Checkbox" />
+          <span>解锁 Zstd 128 MiB 协议安全上限（网页默认限制 64 MiB，以防内存不足导致标签页崩溃）</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>2. 配置环数与各环文件</h2>
+        <div class="preset-bar">
+          <button type="button" class="btn btn-sm" id="preset1Ring">单环示例</button>
+          <button type="button" class="btn btn-sm" id="preset2Ring">双环示例</button>
+          <button type="button" class="btn btn-sm" id="preset3Ring">三环示例</button>
+        </div>
+      </div>
+
+      <div class="ring-controls">
+        <label for="ringCountSelect" class="control-label">
+          环数量（N）：
+          <select id="ringCountSelect">
+            <option value="1">1 环（自包含：A → A）</option>
+            <option value="2" selected>2 环（双环互锁：A → B → A）</option>
+            <option value="3">3 环（三环循环：A → B → C → A）</option>
+            <option value="4">4 环</option>
+            <option value="5">5 环</option>
+            <option value="6">6 环</option>
+          </select>
+        </label>
+        <div id="cycleChainPreview" class="chain-preview" aria-live="polite"></div>
+      </div>
+
+      <div class="budget-box">
+        <div class="budget-header">
+          <span id="budgetLabel">当前有效载荷估算</span>
+          <span id="budgetNumbers" class="mono">0 B / 0 B</span>
+        </div>
+        <div class="progress-track">
+          <div id="budgetBar" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <p id="budgetNote" class="muted small"></p>
+      </div>
+
+      <div id="ringsContainer" class="rings-container"></div>
+
+      <div class="generate-bar">
+        <button id="generateBtn" type="button" class="btn btn-primary">生成闭环压缩包</button>
+        <span id="statusText" class="status-text" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section id="resultSection" class="card hidden">
+      <div class="section-head">
+        <h2>3. 生成结果与独立验证</h2>
+        <span id="resultSummary" class="badge"></span>
+      </div>
+
+      <div class="result-actions">
+        <button id="downloadEntryBtn" type="button" class="btn btn-primary">下载入口压缩包（第 1 环）</button>
+        <button id="downloadAllBtn" type="button" class="btn btn-ghost">依次下载全部环文件</button>
+      </div>
+
+      <div id="resultRingList" class="result-ring-list"></div>
+
+      <div class="verify-box">
+        <h3>本机独立验证命令</h3>
+        <p class="muted small">下载入口压缩包后，可在本地终端按环数连续解压一圈，对比最终解压出来的压缩包与原始入口文件的 SHA-256：</p>
+        <pre id="verifyCmdPre" class="code-block"></pre>
+        <button id="copyCmdBtn" type="button" class="btn btn-sm">复制验证命令</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>支持的格式与实测上限</h2>
+      </div>
+      <p class="muted small">
+        以下上限均对应各压缩协议在标准解码器下的安全最大值。多环（N ≥ 2）因需要执行循环移位拷贝，N 个环共同分摊同一个滑动窗口（约占总窗口的 N / (2N - 1)）。
+      </p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>格式</th>
+              <th>协议窗口上限</th>
+              <th>单环载荷参考</th>
+              <th>Win11</th>
+              <th>7-Zip</th>
+              <th>WinRAR</th>
+              <th>macOS</th>
+              <th>Linux</th>
+            </tr>
+          </thead>
+          <tbody id="supportedTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>明确不支持的压缩格式及原因</h2>
+      </div>
+      <p class="muted small">
+        并非所有压缩格式都能构造“可携带任意文件且能被通用软件解压”的闭环压缩包。以下格式因数学原理、算法结构、生态支持或授权限制，未予支持：
+      </p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>格式</th>
+              <th>原因归类</th>
+              <th>具体技术说明</th>
+            </tr>
+          </thead>
+          <tbody id="unsupportedTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>实现原理简述</h2>
+      </div>
+      <div class="explainer-grid">
+        <div class="explainer-item">
+          <h3>为什么能够形成闭环</h3>
+          <p>
+            无压缩格式受鸽巢原理限制，包内文件一定严格小于外层包。但 DEFLATE 与 Zstd 都提供“无压缩原样块”与“向后引用复制指令（LZ77）”。通过把描述结构本身放进无压缩模板中，再用回溯指令把模板复制两份并微调首尾，就能在有限体积内让输出重新拼出下一环压缩包。
+          </p>
+        </div>
+        <div class="explainer-item">
+          <h3>为什么标准 ZIP 卡在 32 KiB</h3>
+          <p>
+            RFC 1951 规定标准 DEFLATE 的 LZ77 回溯距离最大为 32,768 字节（32 KiB），这是硬编码在协议里的上限。要装下更大的文件，必须切换到更大窗口的算法：例如 DEFLATE64（64 KiB）或 Zstandard（默认解码器安全上限 128 MiB）。
+          </p>
+        </div>
+        <div class="explainer-item">
+          <h3>CRC-32 循环依赖怎么解决</h3>
+          <p>
+            每一环的压缩包头部都需要记录下一环压缩包的 CRC-32 校验值，而修改头部里的 CRC-32 又会改变当前环自身的 CRC-32。由于 CRC-32 在二元域 GF(2) 上是仿射线性变换，本工具直接构造 32×N 阶线性方程组并用高斯消元一次求出精确解，通常耗时不到 10 毫秒。
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Cycle-Zip · MIT License · 纯静态前端实现，所有计算均在本地浏览器完成。</p>
+    </div>
+  </footer>
+
+  <script type="module" src="./assets/js/app.js"></script>
+</body>
+</html>

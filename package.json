@@ -1,0 +1,10 @@
+{
+  "name": "cycle-zip",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency browser & Node laboratory for generating cyclic archives across ZIP (DEFLATE/DEFLATE64/Zstd) and TAR (GZIP/Zstd).",
+  "scripts": {
+    "test": "node tests/verify.mjs"
+  }
+}
