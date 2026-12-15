@@ -1,0 +1,156 @@
+/* Cycle-Zip Design Tokens — Liquid Glass Architectural Lab */
+
+:root {
+  /* Ambient diffused light canvas */
+  --bg-canvas: #edf2f8;
+  --ambient-glow-1: rgba(38, 107, 212, 0.11);
+  --ambient-glow-2: rgba(14, 155, 224, 0.08);
+  --ambient-glow-3: rgba(100, 116, 139, 0.07);
+  --ambient-grid-dot: rgba(22, 27, 34, 0.045);
+
+  /* Surface fallbacks & borders */
+  --bg-surface: #ffffff;
+  --bg-subtle: rgba(235, 241, 248, 0.7);
+  --bg-elevated: rgba(255, 255, 255, 0.62);
+  --border-hairline: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.2);
+
+  /* Liquid Glass 4-tier tokens (Light) */
+  --glass-nav-bg: rgba(244, 248, 253, 0.72);
+  --glass-panel-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.8), rgba(245, 249, 254, 0.6));
+  --glass-card-bg: rgba(255, 255, 255, 0.58);
+  --glass-card-hover: rgba(255, 255, 255, 0.78);
+  --glass-well-bg: rgba(232, 239, 247, 0.62);
+  --glass-code-bg: rgba(241, 245, 250, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.84);
+  --glass-outline: rgba(15, 23, 42, 0.08);
+  --glass-specular-top: rgba(255, 255, 255, 0.94);
+  --glass-specular-bottom: rgba(15, 23, 42, 0.05);
+  --glass-glint: rgba(255, 255, 255, 0.45);
+  --glass-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.1), 0 1px 2px rgba(15, 23, 42, 0.05);
+
+  /* SVG glass node gradient stops */
+  --topo-node-top: rgba(255, 255, 255, 0.92);
+  --topo-node-bottom: rgba(241, 246, 252, 0.78);
+  --topo-label-bg: rgba(255, 255, 255, 0.86);
+
+  /* Typography & semantic colors */
+  --text-primary: #141a22;
+  --text-secondary: #4e5c6d;
+  --text-muted: #687688;
+
+  --accent: #1d5bbf;
+  --accent-hover: #17499b;
+  --accent-soft: rgba(29, 91, 191, 0.1);
+  --accent-ring: rgba(29, 91, 191, 0.25);
+
+  --status-ok: #177a36;
+  --status-ok-soft: rgba(23, 122, 54, 0.11);
+  --status-warn: #9a6500;
+  --status-warn-soft: rgba(154, 101, 0, 0.11);
+  --status-danger: #c62828;
+  --status-danger-soft: rgba(198, 40, 40, 0.11);
+
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-canvas: #090d14;
+    --ambient-glow-1: rgba(56, 139, 253, 0.14);
+    --ambient-glow-2: rgba(45, 212, 191, 0.075);
+    --ambient-glow-3: rgba(148, 163, 184, 0.055);
+    --ambient-grid-dot: rgba(230, 237, 243, 0.045);
+
+    --bg-surface: #151b23;
+    --bg-subtle: rgba(24, 32, 43, 0.72);
+    --bg-elevated: rgba(28, 37, 49, 0.56);
+    --border-hairline: rgba(255, 255, 255, 0.1);
+    --border-strong: rgba(255, 255, 255, 0.2);
+
+    --glass-nav-bg: rgba(11, 16, 24, 0.74);
+    --glass-panel-bg: linear-gradient(155deg, rgba(28, 36, 48, 0.7), rgba(18, 24, 34, 0.52));
+    --glass-card-bg: rgba(30, 39, 52, 0.5);
+    --glass-card-hover: rgba(38, 50, 67, 0.64);
+    --glass-well-bg: rgba(9, 13, 20, 0.46);
+    --glass-code-bg: rgba(11, 16, 24, 0.84);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-outline: rgba(0, 0, 0, 0.36);
+    --glass-specular-top: rgba(255, 255, 255, 0.17);
+    --glass-specular-bottom: rgba(0, 0, 0, 0.28);
+    --glass-glint: rgba(148, 197, 255, 0.12);
+    --glass-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.52), 0 1px 2px rgba(0, 0, 0, 0.34);
+
+    --topo-node-top: rgba(38, 49, 65, 0.86);
+    --topo-node-bottom: rgba(22, 29, 40, 0.76);
+    --topo-label-bg: rgba(15, 21, 30, 0.86);
+
+    --text-primary: #e6edf3;
+    --text-secondary: #9aa7b6;
+    --text-muted: #7d8998;
+
+    --accent: #58a6ff;
+    --accent-hover: #79b8ff;
+    --accent-soft: rgba(88, 166, 255, 0.14);
+    --accent-ring: rgba(88, 166, 255, 0.34);
+
+    --status-ok: #3fb950;
+    --status-ok-soft: rgba(63, 185, 80, 0.15);
+    --status-warn: #d29922;
+    --status-warn-soft: rgba(210, 153, 34, 0.16);
+    --status-danger: #f85149;
+    --status-danger-soft: rgba(248, 81, 73, 0.15);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg-canvas: #090d14;
+  --ambient-glow-1: rgba(56, 139, 253, 0.14);
+  --ambient-glow-2: rgba(45, 212, 191, 0.075);
+  --ambient-glow-3: rgba(148, 163, 184, 0.055);
+  --ambient-grid-dot: rgba(230, 237, 243, 0.045);
+
+  --bg-surface: #151b23;
+  --bg-subtle: rgba(24, 32, 43, 0.72);
+  --bg-elevated: rgba(28, 37, 49, 0.56);
+  --border-hairline: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.2);
+
+  --glass-nav-bg: rgba(11, 16, 24, 0.74);
+  --glass-panel-bg: linear-gradient(155deg, rgba(28, 36, 48, 0.7), rgba(18, 24, 34, 0.52));
+  --glass-card-bg: rgba(30, 39, 52, 0.5);
+  --glass-card-hover: rgba(38, 50, 67, 0.64);
+  --glass-well-bg: rgba(9, 13, 20, 0.46);
+  --glass-code-bg: rgba(11, 16, 24, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-outline: rgba(0, 0, 0, 0.36);
+  --glass-specular-top: rgba(255, 255, 255, 0.17);
+  --glass-specular-bottom: rgba(0, 0, 0, 0.28);
+  --glass-glint: rgba(148, 197, 255, 0.12);
+  --glass-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.52), 0 1px 2px rgba(0, 0, 0, 0.34);
+
+  --topo-node-top: rgba(38, 49, 65, 0.86);
+  --topo-node-bottom: rgba(22, 29, 40, 0.76);
+  --topo-label-bg: rgba(15, 21, 30, 0.86);
+
+  --text-primary: #e6edf3;
+  --text-secondary: #9aa7b6;
+  --text-muted: #7d8998;
+
+  --accent: #58a6ff;
+  --accent-hover: #79b8ff;
+  --accent-soft: rgba(88, 166, 255, 0.14);
+  --accent-ring: rgba(88, 166, 255, 0.34);
+
+  --status-ok: #3fb950;
+  --status-ok-soft: rgba(63, 185, 80, 0.15);
+  --status-warn: #d29922;
+  --status-warn-soft: rgba(210, 153, 34, 0.16);
+  --status-danger: #f85149;
+  --status-danger-soft: rgba(248, 81, 73, 0.15);
+}

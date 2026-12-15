@@ -3,191 +3,249 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cycle-Zip — 多环闭环压缩包生成实验室</title>
-  <meta name="description" content="纯浏览器本地运行的多环循环压缩包生成器，支持 ZIP (DEFLATE/DEFLATE64/Zstd) 与 TAR (GZIP/Zstd)，附带协议上限与不支持格式说明。" />
+  <title>Cycle-Zip — 循环压缩包本地生成与校验工具</title>
+  <meta name="description" content="在浏览器本地生成可循环解压的多环压缩包，支持 ZIP (DEFLATE/DEFLATE64/Zstd) 与 TAR (GZIP/Zstd)，附带协议上限、兼容矩阵、不支持格式说明与独立校验命令。" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('cycle-zip-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./assets/css/tokens.css" />
   <link rel="stylesheet" href="./assets/css/style.css" />
 </head>
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <div>
-        <h1 class="brand">Cycle-Zip</h1>
-        <p class="subtitle">多环闭环压缩包生成与验证实验室（纯本地运行，文件不上传服务器）</p>
+      <div class="brand-group">
+        <div class="brand-row">
+          <h1 class="brand">Cycle-Zip</h1>
+          <span class="pill pill-muted">仅本地运行 · 文件不上传</span>
+        </div>
+        <p class="subtitle">在浏览器本地生成可循环解压的压缩包，并交由外部工具校验</p>
       </div>
       <div class="header-actions">
-        <a class="btn btn-ghost" href="https://github.com/azwosile/Cycle-Zip" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
-        <button id="themeToggle" class="btn btn-ghost" type="button" aria-label="切换明暗主题">切换主题</button>
+        <a class="btn btn-ghost btn-sm" href="https://github.com/azwosile/Cycle-Zip" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        <button id="themeToggle" class="btn btn-ghost btn-sm" type="button" aria-label="切换明暗主题">主题</button>
       </div>
     </div>
   </header>
 
-  <main class="container main-content">
-    <section class="card intro-card">
+  <main class="container main-shell">
+    <section class="intro-strip" aria-label="工具说明">
       <p>
-        本工具可在浏览器内直接生成 <strong>N 环闭环压缩包</strong>（例如解压 <code>A</code> 得到 <code>B</code>，再解压 <code>B</code> 得到与原始 <code>A</code> 字节完全一致、SHA-256 相同的压缩包），并可在每一环附带你的自定义文件。
-      </p>
-      <p class="muted">
-        生成过程不依赖任何第三方库或后端接口。所有压缩包均采用标准归档结构与精确 CRC-32 求解，建议使用 7-Zip、WinRAR、系统自带解压工具或命令行 <code>unzip</code> / <code>tar</code> / <code>zstd</code> 进行独立验证。
+        生成一个或多个首尾相连的压缩包（例如解压 <code>A</code> 得到 <code>B</code>，再解压 <code>B</code> 会还原出与原文件字节完全一致的 <code>A</code>），每一环都可以放入自定义文件。
+        产物遵循标准归档格式并补齐校验和，可直接交由 7-Zip、WinRAR、系统解压工具或命令行独立校验。
       </p>
     </section>
 
-    <section class="card">
-      <div class="section-head">
-        <h2>1. 选择压缩格式</h2>
-        <span class="badge" id="selectedFormatBadge">当前：标准 ZIP (DEFLATE)</span>
-      </div>
-      <div id="formatGrid" class="format-grid" role="radiogroup" aria-label="压缩格式选择"></div>
+    <div id="contextWarnBanner" class="notice-banner notice-warn hidden" role="alert"></div>
 
-      <div id="zstdUnlockRow" class="unlock-row hidden">
-        <label class="checkbox-label">
-          <input type="checkbox" id="unlock128Checkbox" />
-          <span>解锁 Zstd 128 MiB 协议安全上限（网页默认限制 64 MiB，以防内存不足导致标签页崩溃）</span>
-        </label>
-      </div>
-    </section>
+    <div class="workbench">
+      <!-- 左栏：格式选择 + 环配置与文件编辑 -->
+      <div class="workbench-left">
+        <section class="panel" aria-labelledby="secFormatTitle">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <span class="step-index">01</span>
+              <h2 id="secFormatTitle">选择压缩格式</h2>
+            </div>
+            <span class="pill pill-accent" id="selectedFormatBadge">当前：标准 ZIP (DEFLATE)</span>
+          </div>
 
-    <section class="card">
-      <div class="section-head">
-        <h2>2. 配置环数与各环文件</h2>
-        <div class="preset-bar">
-          <button type="button" class="btn btn-sm" id="preset1Ring">单环示例</button>
-          <button type="button" class="btn btn-sm" id="preset2Ring">双环示例</button>
-          <button type="button" class="btn btn-sm" id="preset3Ring">三环示例</button>
+          <div id="formatGrid" class="format-grid" role="radiogroup" aria-label="压缩格式选择"></div>
+          <p id="selectedFormatSummary" class="format-summary-line"></p>
+
+          <div id="zstdUnlockRow" class="unlock-row hidden">
+            <label class="checkbox-label">
+              <input type="checkbox" id="unlock128Checkbox" />
+              <span>允许使用最高 128 MiB 窗口（网页默认限制在 64 MiB 以内，避免大文件导致浏览器标签页内存不足）</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="secRingsTitle">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <span class="step-index">02</span>
+              <h2 id="secRingsTitle">配置环数与各环文件</h2>
+            </div>
+            <div class="preset-bar" aria-label="快捷示例预设">
+              <span class="muted xsmall preset-label">填入示例：</span>
+              <button type="button" class="btn btn-sm" id="preset1Ring" title="替换当前各环为 1 环示例文本">1 环</button>
+              <button type="button" class="btn btn-sm" id="preset2Ring" title="替换当前各环为 2 环示例文本">2 环</button>
+              <button type="button" class="btn btn-sm" id="preset3Ring" title="替换当前各环为 3 环示例文本">3 环</button>
+            </div>
+          </div>
+
+          <div class="ring-toolbar">
+            <div class="ring-count-group" role="group" aria-label="环数量选择">
+              <span class="toolbar-label">环数 N</span>
+              <div id="ringCountButtons" class="segmented">
+                <button type="button" class="seg-btn" data-count="1">1</button>
+                <button type="button" class="seg-btn" data-count="2">2</button>
+                <button type="button" class="seg-btn" data-count="3">3</button>
+                <button type="button" class="seg-btn" data-count="4">4</button>
+                <button type="button" class="seg-btn" data-count="5">5</button>
+                <button type="button" class="seg-btn" data-count="6">6</button>
+              </div>
+            </div>
+            <div id="cycleChainPreview" class="chain-preview mono" aria-live="polite"></div>
+          </div>
+
+          <div id="tarNameWarnBanner" class="notice-banner notice-warn hidden" role="status"></div>
+
+          <div id="ringsContainer" class="rings-container"></div>
+        </section>
+      </div>
+
+      <!-- 右栏：实时 SVG 拓扑 + 容量估算与生成 + 结果校验 -->
+      <aside class="workbench-right" aria-label="拓扑预览与生成结果">
+        <section class="panel topology-panel">
+          <div class="panel-head compact">
+            <div class="panel-title-group">
+              <h2>循环路径预览</h2>
+            </div>
+            <span id="topologyBadge" class="pill pill-muted mono">N = 2</span>
+          </div>
+          <div id="topologyMount" class="topology-mount"></div>
+          <p class="muted xsmall topology-hint">点击任意节点可定位到左侧对应环；生成后可与下方逐层解压步骤联动高亮。</p>
+        </section>
+
+        <section class="panel telemetry-panel">
+          <div class="panel-head compact">
+            <h2>容量估算与生成</h2>
+            <span id="budgetPercent" class="mono xsmall muted">0%</span>
+          </div>
+
+          <div class="budget-box">
+            <div class="budget-header">
+              <span id="budgetLabel">已添加文件体积</span>
+              <span id="budgetNumbers" class="mono">0 B / 0 B</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="budgetProgressTrack">
+              <div id="budgetBar" class="progress-fill" style="width: 0%;"></div>
+            </div>
+            <div id="ringShareRow" class="ring-share-row mono"></div>
+            <p id="budgetNote" class="muted xsmall"></p>
+            <div id="budgetGuide" class="budget-guide hidden"></div>
+          </div>
+
+          <div class="generate-bar">
+            <button id="generateBtn" type="button" class="btn btn-primary btn-generate">生成循环压缩包</button>
+            <span id="workerModeBadge" class="pill pill-muted xsmall mono" title="使用浏览器原生 Module Web Worker 避免计算阻塞界面">后台线程就绪</span>
+          </div>
+          <div id="statusText" class="status-text" role="status" aria-live="polite"></div>
+        </section>
+
+        <section id="resultSection" class="panel result-panel hidden" aria-labelledby="secResultTitle">
+          <div class="panel-head compact">
+            <div class="panel-title-group">
+              <span class="step-index step-ok">03</span>
+              <h2 id="secResultTitle">生成结果与独立校验</h2>
+            </div>
+            <span id="resultSummary" class="pill pill-ok mono"></span>
+          </div>
+
+          <div id="resultTelemetryRow" class="telemetry-strip mono"></div>
+
+          <div class="result-actions">
+            <button id="downloadEntryBtn" type="button" class="btn btn-primary btn-sm">下载第 1 环（入口文件）</button>
+            <button id="downloadAllBtn" type="button" class="btn btn-sm">分别下载全部环</button>
+          </div>
+
+          <div id="resultRingList" class="result-ring-list"></div>
+
+          <div class="sub-block">
+            <div class="sub-block-head">
+              <h3>逐层解压过程预览</h3>
+              <span class="muted xsmall">按顺序查看连续解压 N 次后的文件列表与 SHA-256 对照</span>
+            </div>
+            <div id="unpackStepperMount"></div>
+          </div>
+
+          <div class="sub-block">
+            <div class="sub-block-head">
+              <h3>本机独立校验命令</h3>
+              <div class="tab-pills" role="tablist" aria-label="终端环境切换">
+                <button type="button" class="tab-pill active" id="cmdTabBash" role="tab" aria-selected="true">Bash (Linux / macOS)</button>
+                <button type="button" class="tab-pill" id="cmdTabPs" role="tab" aria-selected="false">PowerShell (Windows)</button>
+              </div>
+            </div>
+            <p class="muted xsmall">下载第 1 环后，可在本地终端按环序连续解压一圈，对比最终得到的压缩包与原始入口文件的 SHA-256：</p>
+            <pre id="verifyCmdPre" class="code-block mono"></pre>
+            <div class="cmd-actions">
+              <button id="copyCmdBtn" type="button" class="btn btn-sm">复制校验命令</button>
+              <span id="cmdHint" class="muted xsmall"></span>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- 下方技术参考区：三标签页 -->
+    <section class="panel reference-panel" aria-label="格式规格与实现说明">
+      <div class="ref-tabs" role="tablist" aria-label="技术参考导航">
+        <button type="button" class="ref-tab active" role="tab" aria-selected="true" aria-controls="tabSupported" id="btnTabSupported">支持格式与兼容矩阵</button>
+        <button type="button" class="ref-tab" role="tab" aria-selected="false" aria-controls="tabUnsupported" id="btnTabUnsupported">明确不支持的格式</button>
+        <button type="button" class="ref-tab" role="tab" aria-selected="false" aria-controls="tabTheory" id="btnTabTheory">实现原理与相关背景</button>
+      </div>
+
+      <div id="tabSupported" class="ref-tabpanel" role="tabpanel" aria-labelledby="btnTabSupported">
+        <p class="muted small tab-lead">
+          以下上限均对应各压缩协议在标准解码器下的安全最大值。多环（N ≥ 2）因需要执行循环移位拷贝，N 个环共同分摊同一个滑动窗口（总有效载荷约占窗口的 N / (2N − 1)，例如 2 环约占窗口的 2/3，3 环约占 3/5）。
+        </p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>格式</th>
+                <th>协议窗口上限</th>
+                <th>单环载荷参考</th>
+                <th>Win11</th>
+                <th>7-Zip</th>
+                <th>WinRAR</th>
+                <th>macOS</th>
+                <th>Linux</th>
+              </tr>
+            </thead>
+            <tbody id="supportedTableBody"></tbody>
+          </table>
         </div>
       </div>
 
-      <div class="ring-controls">
-        <label for="ringCountSelect" class="control-label">
-          环数量（N）：
-          <select id="ringCountSelect">
-            <option value="1">1 环（自包含：A → A）</option>
-            <option value="2" selected>2 环（双环互锁：A → B → A）</option>
-            <option value="3">3 环（三环循环：A → B → C → A）</option>
-            <option value="4">4 环</option>
-            <option value="5">5 环</option>
-            <option value="6">6 环</option>
-          </select>
-        </label>
-        <div id="cycleChainPreview" class="chain-preview" aria-live="polite"></div>
-      </div>
-
-      <div class="budget-box">
-        <div class="budget-header">
-          <span id="budgetLabel">当前有效载荷估算</span>
-          <span id="budgetNumbers" class="mono">0 B / 0 B</span>
+      <div id="tabUnsupported" class="ref-tabpanel hidden" role="tabpanel" aria-labelledby="btnTabUnsupported">
+        <p class="muted small tab-lead">
+          并非所有压缩格式都能构造“可携带任意文件且能被通用软件解压”的循环压缩包。以下格式因数学原理、算法结构、生态支持或授权限制未予支持：
+        </p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>格式</th>
+                <th>原因归类</th>
+                <th>具体技术说明</th>
+              </tr>
+            </thead>
+            <tbody id="unsupportedTableBody"></tbody>
+          </table>
         </div>
-        <div class="progress-track">
-          <div id="budgetBar" class="progress-fill" style="width: 0%;"></div>
-        </div>
-        <p id="budgetNote" class="muted small"></p>
       </div>
 
-      <div id="ringsContainer" class="rings-container"></div>
-
-      <div class="generate-bar">
-        <button id="generateBtn" type="button" class="btn btn-primary">生成闭环压缩包</button>
-        <span id="statusText" class="status-text" role="status" aria-live="polite"></span>
-      </div>
-    </section>
-
-    <section id="resultSection" class="card hidden">
-      <div class="section-head">
-        <h2>3. 生成结果与独立验证</h2>
-        <span id="resultSummary" class="badge"></span>
-      </div>
-
-      <div class="result-actions">
-        <button id="downloadEntryBtn" type="button" class="btn btn-primary">下载入口压缩包（第 1 环）</button>
-        <button id="downloadAllBtn" type="button" class="btn btn-ghost">依次下载全部环文件</button>
-      </div>
-
-      <div id="resultRingList" class="result-ring-list"></div>
-
-      <div class="verify-box">
-        <h3>本机独立验证命令</h3>
-        <p class="muted small">下载入口压缩包后，可在本地终端按环数连续解压一圈，对比最终解压出来的压缩包与原始入口文件的 SHA-256：</p>
-        <pre id="verifyCmdPre" class="code-block"></pre>
-        <button id="copyCmdBtn" type="button" class="btn btn-sm">复制验证命令</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="section-head">
-        <h2>支持的格式与实测上限</h2>
-      </div>
-      <p class="muted small">
-        以下上限均对应各压缩协议在标准解码器下的安全最大值。多环（N ≥ 2）因需要执行循环移位拷贝，N 个环共同分摊同一个滑动窗口（约占总窗口的 N / (2N - 1)）。
-      </p>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>格式</th>
-              <th>协议窗口上限</th>
-              <th>单环载荷参考</th>
-              <th>Win11</th>
-              <th>7-Zip</th>
-              <th>WinRAR</th>
-              <th>macOS</th>
-              <th>Linux</th>
-            </tr>
-          </thead>
-          <tbody id="supportedTableBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="section-head">
-        <h2>明确不支持的压缩格式及原因</h2>
-      </div>
-      <p class="muted small">
-        并非所有压缩格式都能构造“可携带任意文件且能被通用软件解压”的闭环压缩包。以下格式因数学原理、算法结构、生态支持或授权限制，未予支持：
-      </p>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>格式</th>
-              <th>原因归类</th>
-              <th>具体技术说明</th>
-            </tr>
-          </thead>
-          <tbody id="unsupportedTableBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="section-head">
-        <h2>实现原理简述</h2>
-      </div>
-      <div class="explainer-grid">
-        <div class="explainer-item">
-          <h3>为什么能够形成闭环</h3>
-          <p>
-            无压缩格式受鸽巢原理限制，包内文件一定严格小于外层包。但 DEFLATE 与 Zstd 都提供“无压缩原样块”与“向后引用复制指令（LZ77）”。通过把描述结构本身放进无压缩模板中，再用回溯指令把模板复制两份并微调首尾，就能在有限体积内让输出重新拼出下一环压缩包。
-          </p>
-        </div>
-        <div class="explainer-item">
-          <h3>为什么标准 ZIP 卡在 32 KiB</h3>
-          <p>
-            RFC 1951 规定标准 DEFLATE 的 LZ77 回溯距离最大为 32,768 字节（32 KiB），这是硬编码在协议里的上限。要装下更大的文件，必须切换到更大窗口的算法：例如 DEFLATE64（64 KiB）或 Zstandard（默认解码器安全上限 128 MiB）。
-          </p>
-        </div>
-        <div class="explainer-item">
-          <h3>CRC-32 循环依赖怎么解决</h3>
-          <p>
-            每一环的压缩包头部都需要记录下一环压缩包的 CRC-32 校验值，而修改头部里的 CRC-32 又会改变当前环自身的 CRC-32。由于 CRC-32 在二元域 GF(2) 上是仿射线性变换，本工具直接构造 32×N 阶线性方程组并用高斯消元一次求出精确解，通常耗时不到 10 毫秒。
-          </p>
-        </div>
+      <div id="tabTheory" class="ref-tabpanel hidden" role="tabpanel" aria-labelledby="btnTabTheory">
+        <div id="theoryContent"></div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="container">
-      <p>Cycle-Zip · MIT License · 纯静态前端实现，所有计算均在本地浏览器完成。</p>
+    <div class="container footer-inner">
+      <span>Cycle-Zip · MIT License</span>
+      <span class="muted">纯静态前端与原生 ES Module 实现，所有计算均在本地浏览器完成。</span>
     </div>
   </footer>
 
